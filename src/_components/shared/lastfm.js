@@ -1,5 +1,6 @@
 async function updateNowPlaying(data){
-    const track = data.recenttracks.track[0];
+    const tracks = data.recenttracks.track;
+    const track = Array.isArray(tracks) ? tracks[0] : tracks;
 
     get = function(obj, key) {
         return key.split(".").reduce(function(o, x) {
@@ -8,11 +9,11 @@ async function updateNowPlaying(data){
     }
 
     const trackName = track.name;
-    const trackArtist = get(track, "artist.name");
-    const trackArtistURL = get(track, "artist.url");
+    const trackArtist = get(track, "artist.#text") || get(track, "artist.name");
+    const trackArtistURL = get(track, "artist.url") || track.url.replace(/\/(album|track)\/.*$/, "");
     const trackAlbum = get(track, "album.#text");
     const currentlyPlaying = get(track, "@attr.nowplaying");
-    const albumImageURL = track.image[2]["#text"];
+    const albumImageURL = get(track, "image.2.#text");
     const trackURL = track.url;
 
     const updateMap = {
@@ -35,15 +36,17 @@ async function updateNowPlaying(data){
     const trackNameElement = wrapper.querySelector('.song').textContent = trackName;
     const albumNameElement = wrapper.querySelector('.album').textContent = trackAlbum;
 
-    const imageElement = wrapper.getElementsByClassName('album-art')[0]
-    imageElement.setAttribute('src', albumImageURL);
+    if (albumImageURL) {
+        const imageElement = wrapper.getElementsByClassName('album-art')[0];
+        imageElement.setAttribute('src', albumImageURL);
+    }
 
     wrapper.querySelector('.song-link a').setAttribute('href', trackURL);
     wrapper.querySelector('.song-link').hidden = false;
 }
 
 async function fetchNowPlaying() {
-    url = "https://ws.audioscrobbler.com/2.0/?method=user.getRecentTracks&user=theshadowaspect&api_key=8e5f1023e489ae3c426bf5cd62ff67df&format=json&limit=1&extended=1"
+    url = "https://libre.fm/2.0/?method=user.getRecentTracks&user=eightbitraptor&format=json&limit=1"
     const request = await fetch(url);
     const data = await request.json();
     return data
